@@ -1,4 +1,4 @@
-from pydantic import BaseModel, EmailStr, validator
+from pydantic import BaseModel, EmailStr, Field, ConfigDict, field_validator
 from typing import Optional, List
 from datetime import datetime
 from models import UserRole, OrderStatus, OrderCategory, PaymentMethod, VerificationStatus
@@ -22,20 +22,20 @@ class UserResponse(UserBase):
     is_active: bool
     created_at: datetime
     
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 # Схемы для аутентификации
 class PhoneAuth(BaseModel):
     phone_number: str
     
-    @validator('phone_number')
+    @field_validator('phone_number')
     def validate_phone(cls, v):
         # Простая валидация российского номера
         cleaned = ''.join(filter(str.isdigit, v))
         if not cleaned.startswith('7') or len(cleaned) != 11:
             raise ValueError('Invalid Russian phone number')
-        return v
+        # Нормализуем и сохраняем только цифры
+        return cleaned
 
 class SMSCode(BaseModel):
     phone_number: str
@@ -69,8 +69,7 @@ class ServiceResponse(ServiceBase):
     total_reviews: int
     created_at: datetime
     
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class ServiceOfferingBase(BaseModel):
     name: str
@@ -87,8 +86,7 @@ class ServiceOfferingResponse(ServiceOfferingBase):
     is_active: bool
     created_at: datetime
     
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 # Схемы для ПВЗ
 class PVZBase(BaseModel):
@@ -112,8 +110,7 @@ class PVZResponse(PVZBase):
     is_active: bool
     created_at: datetime
     
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 # Схемы для заказов
 class OrderBase(BaseModel):
@@ -158,13 +155,12 @@ class OrderResponse(OrderBase):
     receive_pvz: PVZResponse
     delivery_pvz: PVZResponse
     
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class OrderWithPhotos(OrderResponse):
-    photos: List[str] = []
+    photos: List[str] = Field(default_factory=list)
     
-    @validator('photos', pre=True)
+    @field_validator('photos', mode='before')
     def parse_photos(cls, v):
         if isinstance(v, str):
             import json
@@ -179,7 +175,7 @@ class ReviewBase(BaseModel):
     rating: int
     text: Optional[str] = None
     
-    @validator('rating')
+    @field_validator('rating')
     def validate_rating(cls, v):
         if v < 1 or v > 5:
             raise ValueError('Rating must be between 1 and 5')
@@ -201,8 +197,7 @@ class ReviewResponse(ReviewBase):
     created_at: datetime
     updated_at: Optional[datetime]
     
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 # Схемы для чата
 class ChatMessageBase(BaseModel):
@@ -218,5 +213,4 @@ class ChatMessageResponse(ChatMessageBase):
     is_read: bool
     created_at: datetime
     
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
