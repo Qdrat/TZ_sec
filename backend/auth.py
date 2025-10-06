@@ -65,8 +65,10 @@ def get_current_active_user(current_user: User = Depends(verify_token)):
 
 # Функция для генерации SMS кода (заглушка)
 def generate_sms_code() -> str:
-    import random
-    return str(random.randint(1000, 9999))
+    # Используем криптографически стойкий генератор
+    import secrets
+    # Всегда 4 цифры, с ведущими нулями при необходимости
+    return f"{secrets.randbelow(10000):04d}"
 
 # Функция для отправки SMS (заглушка)
 def send_sms(phone_number: str, code: str) -> bool:
